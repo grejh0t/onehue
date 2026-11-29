@@ -1,0 +1,7 @@
+# Lian Lis egen proprietära kod — får INTE pushas publikt
+app/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
