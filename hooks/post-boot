@@ -1,0 +1,8 @@
+#!/bin/bash
+# Omarchy post-boot-hook: PC-RGB (SL-fläktar + OpenRGB) och Kraken-LCD följer temat.
+# Se ~/L-Connect3-RE/rgb_sync.py och kraken_lcd.py.
+# I följd (inte parallellt) så att fläktcontrollern och Krakenen inte belastar
+# den gemensamma USB-hubben samtidigt. Bakgrund + nohup så att Omarchy inte väntar.
+dir=~/L-Connect3-RE
+nohup bash -c "$dir/.venv/bin/python $dir/rgb_sync.py --restore; $dir/.venv/bin/python $dir/kraken_lcd.py apply" \
+  >"${XDG_RUNTIME_DIR:-/tmp}/rgb-sync.log" 2>&1 &

@@ -97,3 +97,41 @@ Om adressrader `58`-`5f` inte visar något är SMBus inte kopplad till RAM-slott
 | `openrgb` ser inte RAM | i2c-dev inte laddad, eller user inte i i2c-group — se avsnitt 3 |
 | `hidapi.enumerate()` tomt | udev gäller inte än → koppla ur/i USB |
 | Fläktar flimrar vid OpenRGB-start | OpenRGB:s Lian Li-plugin är på och krockar — se avsnitt 7 |
+
+## Omarchy: all RGB + Kraken LCD följer temat
+
+Testat på Omarchy (Arch, Hyprland) 2026-11-30: SL-fläktar, 2× Corsair Vengeance RGB Pro SL, RTX 3070 Ti, X570S AERO G, mus, VSG Mintaka och NZXT Kraken Z-LCD.
+
+| Fil | Vad |
+|---|---|
+| `rgb_sync.py` | Sätter temats accentfärg (LED-justerad) på allt: SL-fläktar direkt via hidraw, resten via OpenRGB-servern. `--status` ger tillstånd + palett som JSON. |
+| `kraken_lcd.py` | Temats bakgrundsbild, mittbeskuren till 320×320 med accentring, till Kraken Z-LCD via liquidctl. |
+| `hooks/theme-set`, `hooks/post-boot` | Omarchy-hooks: kör båda i följd vid temabyte och inloggning. |
+| `omarchy-plugin/grejh0t.rgb-sync/` | Bar-widget: följ tema av/på, temapalett, av, synka. |
+| `linux/` | udev-regel för Kraken, OpenRGB user-service, kernelparameter för SMBus. |
+
+```sh
+# Python-miljö (inget sudo)
+uv venv .venv && uv pip install --python .venv/bin/python hidapi openrgb-python liquidctl
+
+# OpenRGB-server som user-service; stäng av dess egen Lian Li SL-detektor (krockar)
+cp linux/openrgb.service ~/.config/systemd/user/ && systemctl --user enable --now openrgb
+
+# Kraken LCD utan root
+sudo cp linux/70-nzxt-kraken.rules /etc/udev/rules.d/
+sudo udevadm control --reload && sudo udevadm trigger --action=change --subsystem-match=hidraw
+
+# RAM: Gigabyte-BIOS reserverar SMBus 0xB00 i ACPI → piix4 binder inte utan detta (kräver omstart)
+sudo cp linux/50-openrgb-smbus.conf /etc/limine-entry-tool.d/ && sudo limine-update
+
+# Hooks + plugin
+omarchy hook install theme-set hooks/theme-set
+omarchy hook install post-boot hooks/post-boot
+cp -r omarchy-plugin/grejh0t.rgb-sync ~/.config/omarchy/plugins/ && omarchy bar put grejh0t.rgb-sync
+```
+
+Viktigt om SL-controllern på Linux:
+
+- **353-byte-paket.** Output-rapport `0xE0` är 352 databytes + report-ID. Windows-hidapi pad:ar själv, Linux hidraw gör det inte, och för korta paket ignoreras.
+- **40 ms mellan paket**, samma takt som L-Connect. Utan paus dränks den interna USB2-hubbens transaction translator (`clear tt ... error -71`), och hela hubben, inklusive Krakenen, kopplas bort.
+- Theme-accenter är ofta gråaktiga och blir vita på LED. Därför höjs mättnaden (`--raw` stänger av det).

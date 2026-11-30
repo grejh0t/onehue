@@ -1,0 +1,11 @@
+{
+  "title": "RGB",
+  "theme": "Tema: %1",
+  "follow": "Följ tema",
+  "followDescription": "Byt RGB-färg när Omarchy-temat ändras",
+  "colors": "Temafärger",
+  "off": "Av",
+  "resync": "Synka till tema",
+  "busy": "Tillämpar…",
+  "failed": "Senaste ändringen misslyckades — se $XDG_RUNTIME_DIR/rgb-sync.log"
+}

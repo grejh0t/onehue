@@ -1,0 +1,11 @@
+{
+  "title": "RGB",
+  "theme": "Theme: %1",
+  "follow": "Follow theme",
+  "followDescription": "Change RGB color when the Omarchy theme changes",
+  "colors": "Theme colors",
+  "off": "Off",
+  "resync": "Sync to theme",
+  "busy": "Applying…",
+  "failed": "Last change failed — see $XDG_RUNTIME_DIR/rgb-sync.log"
+}
