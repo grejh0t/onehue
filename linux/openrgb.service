@@ -1,0 +1,11 @@
+[Unit]
+Description=OpenRGB SDK server (used by ~/L-Connect3-RE/rgb_sync.py)
+After=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/openrgb --server --server-host 127.0.0.1 --server-port 6742
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "grejh0t.rgb-sync",
+  "name": "RGB Sync",
+  "version": "1.0.0",
+  "author": "grejh0t",
+  "description": "PC RGB (Lian Li SL fans, OpenRGB devices) and the NZXT Kraken LCD follow the Omarchy theme. Bar dot shows the current color; the panel toggles theme following, picks a palette color, or turns RGB off.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "RGB Sync",
+    "description": "Current PC RGB color; click for follow-theme, palette and off.",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {
+      "syncDir": "~/L-Connect3-RE"
+    },
+    "schema": [
+      {
+        "key": "syncDir",
+        "type": "string",
+        "label": "Folder with rgb_sync.py and .venv",
+        "defaultValue": "~/L-Connect3-RE"
+      }
+    ]
+  }
+}

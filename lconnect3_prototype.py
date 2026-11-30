@@ -9,9 +9,25 @@ Kör på Linux (eller Windows om du vill jämföra mot L-Connect). På Linux:
 
 Protokoll: se HID-PROTOCOL.md i samma mapp.
 """
-import hid
+import time
+
+try:
+    # Linux: hidraw-backend går via /dev/hidrawN (kernelns usbhid), som användaren
+    # redan har ACL på via uaccess. Default-`hid` på Linux är libusb-backend och
+    # kräver att kernel-drivern kopplas loss.
+    import hidraw as hid
+except ImportError:
+    import hid
 
 VID = 0x0CF2
+
+# Output-rapport ID 0xE0 = 352 databytes + report-ID (från report descriptor).
+# Windows-hidapi pad:ar själv till OutputReportByteLength; Linux hidraw gör det
+# inte, och för korta SET_REPORT ignoreras av controllern.
+REPORT_LEN = 353
+
+# Paus efter varje paket, samma takt som L-Connect 3 (se _write).
+WRITE_INTERVAL = 0.040
 PID = 0xA100
 
 # SL-fläkt har 8 inner-LED och 12 outer-LED per fläkt, max 4 fläktar per "road".
@@ -28,12 +44,25 @@ def encode_color(rgb):
     return [int(r * scale), int(b * scale), int(g * scale)]
 
 
-def _write(dev, data):
+def _write(dev, data, attempts=4):
     # 0xE0 ÄR report-ID — skicka paketet som det är, hidapi pad:ar till 353 bytes.
-    buf = bytes(data)
-    n = dev.write(buf)
-    if n < 0:
-        raise RuntimeError(f"write failed: {dev.error()}")
+    buf = bytes(data).ljust(REPORT_LEN, b"\x00")
+    # L-Connect 3 köar alla kommandon och skickar ETT var 40:e ms (setInterval 40 i
+    # app.js). Utan pausen dränker vi den interna USB2-hubbens transaction translator
+    # (Genesys 05e3:0608): "clear tt ... error -71", porten går inte att återställa
+    # och hela hubben — inklusive NZXT Kraken på samma hubb — kopplas bort.
+    for attempt in range(attempts):
+        try:
+            n = dev.write(buf)
+        except OSError as e:
+            n, err = -1, str(e)
+        else:
+            err = dev.error() if n < 0 else ""
+        time.sleep(WRITE_INTERVAL)
+        if n >= 0:
+            return
+        time.sleep(0.2 * (attempt + 1))  # låt hubben hämta sig innan omförsök
+    raise RuntimeError(f"write failed: {err}")
 
 
 def init(dev):
@@ -79,6 +108,7 @@ def main():
     dev = hid.device()
     dev.open_path(path)
     try:
+        init(dev)
         # Prova alla 4 roads med 4 fläktar vardera — något av dem kommer matcha riggen.
         for rid in (1, 2, 3, 4):
             set_static_color(dev, road_id=rid, rgb=(180, 0, 220), fan_count=4)
